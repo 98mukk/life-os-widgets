@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XP TELEMETRY</title>
+<style>
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    background: #191919;
+    color: #e0e0e0;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    text-transform: uppercase;
+    overflow: hidden;
+  }
+
+  .widget {
+    padding: 16px 20px;
+    border: 1px solid #333;
+    max-width: 700px;
+    min-width: 260px;
+    margin: 0 auto;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #333;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .header-left {
+    color: #8B0000;
+    letter-spacing: 2px;
+    font-size: 11px;
+  }
+
+  .header-right {
+    color: #555;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  /* ── RANK DISPLAY ── */
+  .rank-display {
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  .rank-label {
+    color: #555;
+    font-size: 10px;
+    letter-spacing: 3px;
+    margin-bottom: 2px;
+  }
+
+  .rank-value {
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 6px;
+    color: #e0e0e0;
+  }
+
+  .rank-brackets {
+    color: #8B0000;
+  }
+
+  /* ── XP BAR SECTION ── */
+  .xp-section {
+    margin-bottom: 14px;
+  }
+
+  .xp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+
+  .xp-title {
+    color: #888;
+    letter-spacing: 1px;
+  }
+
+  .xp-title span {
+    color: #e0e0e0;
+  }
+
+  .xp-percent {
+    color: #8B0000;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  .bar-outer {
+    width: 100%;
+    height: 20px;
+    background: #0d0d0d;
+    border: 1px solid #333;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: #8B0000;
+    position: relative;
+    transition: width 0.8s ease-out;
+    min-width: 0;
+  }
+
+  .bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.08) 40%,
+      rgba(255, 255, 255, 0.15) 50%,
+      rgba(255, 255, 255, 0.08) 60%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2.5s infinite linear;
+  }
+
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .bar-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 3px;
+    font-size: 9px;
+    color: #444;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    color: #333;
+    font-size: 11px;
+    letter-spacing: 0;
+    margin: 12px 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: clip;
+  }
+
+  /* ── RANK LADDER ── */
+  .ladder {
+    margin-bottom: 10px;
+  }
+
+  .ladder-title {
+    font-size: 10px;
+    color: #555;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .ladder-row {
+    display: flex;
+    align-items: center;
+    padding: 3px 0;
+    font-size: 11px;
+    color: #444;
+    letter-spacing: 1px;
+  }
+
+  .ladder-row.active {
+    color: #e0e0e0;
+  }
+
+  .ladder-row.active .ladder-marker {
+    color: #8B0000;
+  }
+
+  .ladder-row.passed {
+    color: #555;
+  }
+
+  .ladder-row.passed .ladder-marker {
+    color: #555;
+  }
+
+  .ladder-marker {
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+    color: #333;
+  }
+
+  .ladder-name {
+    flex: 1;
+  }
+
+  .ladder-row.active .ladder-name {
+    font-weight: bold;
+  }
+
+  .ladder-indicator {
+    font-size: 9px;
+    color: #8B0000;
+    letter-spacing: 2px;
+    margin-left: 8px;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    border-top: 1px solid #333;
+    padding-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    color: #444;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="widget" id="widget">
+  <div class="header">
+    <div class="header-left">/// XP TELEMETRY</div>
+    <div class="header-right" id="timestamp"></div>
+  </div>
+
+  <div class="rank-display">
+    <div class="rank-label">< CURRENT RANK ></div>
+    <div class="rank-value">
+      <span class="rank-brackets">[</span>
+      <span id="rankDisplay">GENIN</span>
+      <span class="rank-brackets">]</span>
+    </div>
+  </div>
+
+  <div class="xp-section">
+    <div class="xp-header">
+      <div class="xp-title">XP TO <span id="nextRankLabel">CHUNIN</span>: <span id="xpValues">0 / 500</span></div>
+      <div class="xp-percent" id="xpPercent">0%</div>
+    </div>
+    <div class="bar-outer">
+      <div class="bar-fill" id="barFill" style="width: 0%"></div>
+    </div>
+    <div class="bar-ticks">
+      <span>0</span>
+      <span id="tickMid"></span>
+      <span id="tickMax"></span>
+    </div>
+  </div>
+
+  <div class="divider" id="divider"></div>
+
+  <div class="ladder">
+    <div class="ladder-title">/// RANK PROGRESSION</div>
+    <div id="ladderRows"></div>
+  </div>
+
+  <div class="footer">
+    <span>━━ SYSTEM ACTIVE ━━</span>
+    <span id="footerStatus"></span>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ── Parse URL Parameters ──
+  var params = new URLSearchParams(window.location.search);
+  var xp      = parseInt(params.get('xp'))     || 0;
+  var rank    = (params.get('rank')    || 'GENIN').toUpperCase();
+  var target  = parseInt(params.get('target')) || 500;
+  var nextRank = (params.get('nextrank') || 'CHUNIN').toUpperCase();
+
+  // ── Rank Ladder ──
+  var ranks = ['GENIN', 'CHUNIN', 'TOKUBETSU JONIN', 'JONIN', 'KAGE'];
+  var currentIndex = ranks.indexOf(rank);
+  if (currentIndex === -1) currentIndex = 0;
+
+  // ── Populate Values ──
+  document.getElementById('rankDisplay').textContent = rank;
+  document.getElementById('nextRankLabel').textContent = nextRank;
+  document.getElementById('xpValues').textContent = xp + ' / ' + target;
+
+  var percent = target > 0 ? Math.min(Math.round((xp / target) * 100), 100) : 0;
+  document.getElementById('xpPercent').textContent = percent + '%';
+  document.getElementById('tickMid').textContent = Math.round(target / 2);
+  document.getElementById('tickMax').textContent = target;
+
+  // Animate bar on load
+  requestAnimationFrame(function() {
+    document.getElementById('barFill').style.width = percent + '%';
+  });
+
+  // ── Divider Line ──
+  var divChar = '━';
+  var divEl = document.getElementById('divider');
+  divEl.textContent = divChar.repeat(80);
+
+  // ── Rank Ladder ──
+  var ladderContainer = document.getElementById('ladderRows');
+  // Render from top rank to bottom
+  for (var i = ranks.length - 1; i >= 0; i--) {
+    var row = document.createElement('div');
+    row.className = 'ladder-row';
+
+    var marker = document.createElement('span');
+    marker.className = 'ladder-marker';
+
+    var name = document.createElement('span');
+    name.className = 'ladder-name';
+    name.textContent = ranks[i];
+
+    var indicator = document.createElement('span');
+    indicator.className = 'ladder-indicator';
+
+    if (i === currentIndex) {
+      row.classList.add('active');
+      marker.textContent = '>>>';
+      indicator.textContent = '< YOU ARE HERE';
+    } else if (i < currentIndex) {
+      row.classList.add('passed');
+      marker.textContent = '[x]';
+    } else {
+      marker.textContent = '[ ]';
+    }
+
+    row.appendChild(marker);
+    row.appendChild(name);
+    row.appendChild(indicator);
+    ladderContainer.appendChild(row);
+  }
+
+  // ── Timestamp ──
+  var now = new Date();
+  var ts = now.getFullYear() + '.' +
+    String(now.getMonth() + 1).padStart(2, '0') + '.' +
+    String(now.getDate()).padStart(2, '0');
+  document.getElementById('timestamp').textContent = ts;
+
+  // ── Footer Status ──
+  document.getElementById('footerStatus').textContent =
+    rank + ' /// ' + xp + ' XP';
+})();
+</script>
+
+</body>
+</html>
